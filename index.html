@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Visual Extrapolation（视觉外延）—— RL 之后，文生图模型如何更好地补全文本未规定的视觉内容。">
+  <title>Visual Extrapolation · 视觉外延</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d8b26e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' font-style='italic' text-anchor='middle' fill='%230b0c10'%3EVE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">Visual Extrapolation</a>
+      <nav class="site-nav" aria-label="页面导航">
+        <a href="#concept">概念</a>
+        <a href="#gallery">效果展示</a>
+        <a href="https://github.com/liushihowe/Visual-Extrapolation" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Text-to-Image · After Reinforcement Learning</p>
+        <h1 class="serif">Visual <em>Extrapolation</em></h1>
+        <p class="hero-subtitle">视觉外延</p>
+        <p class="hero-lead">
+          文本提示只规定了画面的一部分。剩下的光影、材质、背景与细节，由模型在文本之外自行补全——我们称之为<strong>视觉外延</strong>。
+          经过 RL 之后，这些没有被写进提示词的部分变得更合理、更丰富，也更有美感。
+        </p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#gallery">查看生成效果</a>
+          <a class="button" href="#concept">什么是视觉外延</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="concept" class="section concept">
+      <div class="container">
+        <p class="eyebrow">Concept</p>
+        <h2>提示词之外，画面如何成立</h2>
+        <p class="section-lead">
+          一条提示词往往只包含少量实体、属性与关系，而一张完整的图像还需要大量未被指定的内容。
+          这些内容由模型自行外延，也恰恰决定了画面是否自然、耐看。
+        </p>
+
+        <div class="concept-grid">
+          <article class="concept-card concept-prompt">
+            <header>
+              <span class="concept-tag">提示词 · 被约束的部分</span>
+              <h3>文本给出的骨架</h3>
+            </header>
+            <ul class="chips">
+              <li>一只猫</li>
+              <li>坐在沙发上</li>
+              <li>午后阳光</li>
+            </ul>
+            <p class="concept-note">实体、属性、关系——文本明确要求实现的内容。</p>
+          </article>
+
+          <article class="concept-card concept-extrapolation">
+            <header>
+              <span class="concept-tag">视觉外延 · 模型补全的部分</span>
+              <h3>文本未规定的血肉</h3>
+            </header>
+            <ul class="chips">
+              <li>光影</li>
+              <li>材质</li>
+              <li>背景</li>
+              <li>结构</li>
+              <li>构图</li>
+              <li>氛围</li>
+              <li>细节</li>
+            </ul>
+            <p class="concept-note">模型在文本之外补全的一切——它是否合理、丰富、有美感，决定了画面的上限。</p>
+          </article>
+        </div>
+
+        <p class="concept-takeaway">
+          同一个提示词，可以外延出平庸的画面，也可以外延出完整的作品。
+          <strong>RL 带来的变化，就发生在这些“没有被要求”的地方。</strong>
+        </p>
+      </div>
+    </section>
+
+    <section id="gallery" class="section gallery">
+      <div class="container">
+        <p class="eyebrow">Gallery</p>
+        <h2>RL 前后的生成效果</h2>
+        <p class="section-lead">
+          同一提示词下的对比：左为 RL 前，右为 RL 后。悬停图片可放大查看细节，点击查看大图。
+        </p>
+        <div id="gallery-grid" class="gallery-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-title">Visual Extrapolation · 视觉外延</p>
+      <p class="footer-note">本页仅展示生成的最终效果；方法细节将在论文公开后补充。</p>
+      <a class="footer-link" href="https://github.com/liushihowe/Visual-Extrapolation" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </footer>
+
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="大图预览">
+    <div class="lightbox-panel">
+      <header class="lightbox-header">
+        <p class="lightbox-prompt">
+          <span id="lightbox-index" class="lightbox-index"></span><span id="lightbox-prompt-text"></span>
+        </p>
+        <button id="lightbox-close" class="icon-button" type="button" aria-label="关闭">✕</button>
+      </header>
+      <div class="lightbox-pair">
+        <figure class="lightbox-shot">
+          <img id="lightbox-before" alt="">
+          <figcaption>RL 前</figcaption>
+        </figure>
+        <figure class="lightbox-shot lightbox-shot-after">
+          <img id="lightbox-after" alt="">
+          <figcaption>RL 后</figcaption>
+        </figure>
+      </div>
+      <footer class="lightbox-footer">
+        <button id="lightbox-prev" class="icon-button" type="button" aria-label="上一个">←</button>
+        <span class="lightbox-hint">← → 切换示例 · Esc 关闭</span>
+        <button id="lightbox-next" class="icon-button" type="button" aria-label="下一个">→</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

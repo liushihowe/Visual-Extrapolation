@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+  <rect width="800" height="800" fill="#4f9d8b"/>
+  <g font-family="Arial, 'Microsoft YaHei', sans-serif" fill="rgba(255,255,255,0.78)" text-anchor="middle">
+    <text x="400" y="392" font-size="34" letter-spacing="2">RL 后 · 占位图 02</text>
+    <text x="400" y="438" font-size="19" fill="rgba(255,255,255,0.48)">assets/images/02-after.jpg</text>
+  </g>
+</svg>
