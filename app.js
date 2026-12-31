@@ -1,145 +1,102 @@
-// 替换素材：把 RL 前 / RL 后的图片放进 assets/images/，再修改下方每条的
-// prompt、before、after 与 extrapolated 即可。图片建议同分辨率、同比例。
+/* Visual Extrapolation — 页面渲染 (数据来自 data.js, 由 build/data.py 生成) */
 
-const examples = [
-  {
-    prompt: "A cat sitting on a sofa, afternoon sunlight",
-    before: "assets/placeholders/01-before.svg",
-    after: "assets/placeholders/01-after.svg",
-    extrapolated: ["窗外景深", "沙发布纹与褶皱", "光束与浮尘", "猫毛质感"],
-  },
-  {
-    prompt: "A cup of coffee on a wooden table by the window",
-    before: "assets/placeholders/02-before.svg",
-    after: "assets/placeholders/02-after.svg",
-    extrapolated: ["木纹与杯壁反光", "蒸汽形态", "窗边散景", "桌面陈设"],
-  },
-  {
-    prompt: "A lantern-lit alley in the rain at night",
-    before: "assets/placeholders/03-before.svg",
-    after: "assets/placeholders/03-after.svg",
-    extrapolated: ["湿石板的倒影", "雨丝与雾气", "招牌与管线", "冷暖光影对比"],
-  },
-  {
-    prompt: "An astronaut standing on a rocky planet",
-    before: "assets/placeholders/04-before.svg",
-    after: "assets/placeholders/04-after.svg",
-    extrapolated: ["地表碎岩纹理", "头盔面罩倒影", "远处天体与星云", "尘埃与投影"],
-  },
-  {
-    prompt: "A cozy bookshop with a reading corner",
-    before: "assets/placeholders/05-before.svg",
-    after: "assets/placeholders/05-after.svg",
-    extrapolated: ["书脊与书架层次", "暖光与阴影", "沙发与织物细节", "窗外街景"],
-  },
-  {
-    prompt: "A traditional Chinese pavilion by a lotus pond in summer",
-    before: "assets/placeholders/06-before.svg",
-    after: "assets/placeholders/06-after.svg",
-    extrapolated: ["斗拱与檐角细部", "荷叶脉络", "水面涟漪", "庭园纵深"],
-  },
-];
+const data = window.VE_DATA;
+const { meta, summary, pairs } = data;
 
-const galleryGrid = document.getElementById("gallery-grid");
+const IMG = (id, stage) => `assets/images/pairs/${id}-${stage}.webp`;
+const fmt2 = (value) => value.toFixed(2);
+const deltaText = (value) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
+const deltaClass = (value) => (value > 0.005 ? "up" : value < -0.005 ? "down" : "flat");
 
-galleryGrid.innerHTML = examples
-  .map(
-    (example, index) => `
-    <article class="card" data-index="${index}">
-      <p class="card-prompt"><span class="prompt-label">Prompt</span>${example.prompt}</p>
-      <div class="pair">
-        <figure class="shot shot-before">
-          <img src="${example.before}" alt="RL 前生成结果：${example.prompt}" loading="lazy">
-          <figcaption>RL 前</figcaption>
-        </figure>
-        <figure class="shot shot-after">
-          <img src="${example.after}" alt="RL 后生成结果：${example.prompt}" loading="lazy">
-          <figcaption>RL 后</figcaption>
-        </figure>
-      </div>
-      <div class="card-details">
-        <span class="card-details-label">视觉外延</span>
-        <ul class="tags">
-          ${example.extrapolated.map((tag) => `<li>${tag}</li>`).join("")}
-        </ul>
-      </div>
-    </article>`,
-  )
-  .join("");
+/* ---------- preview banner ---------- */
 
-galleryGrid.addEventListener("mousemove", (event) => {
-  const shot = event.target.closest(".shot");
-  if (!shot) return;
-  const bounds = shot.getBoundingClientRect();
-  const originX = ((event.clientX - bounds.left) / bounds.width) * 100;
-  const originY = ((event.clientY - bounds.top) / bounds.height) * 100;
-  const image = shot.querySelector("img");
-  image.style.transformOrigin = `${originX}% ${originY}%`;
-  image.style.transform = "scale(2.2)";
-});
-
-galleryGrid.addEventListener("mouseout", (event) => {
-  const shot = event.target.closest(".shot");
-  if (!shot || shot.contains(event.relatedTarget)) return;
-  const image = shot.querySelector("img");
-  image.style.transformOrigin = "";
-  image.style.transform = "";
-});
-
-galleryGrid.addEventListener("click", (event) => {
-  const card = event.target.closest(".card");
-  if (!card) return;
-  openLightbox(Number(card.dataset.index));
-});
-
-const lightbox = document.getElementById("lightbox");
-const lightboxIndex = document.getElementById("lightbox-index");
-const lightboxPrompt = document.getElementById("lightbox-prompt-text");
-const lightboxBefore = document.getElementById("lightbox-before");
-const lightboxAfter = document.getElementById("lightbox-after");
-
-let currentIndex = 0;
-
-function openLightbox(index) {
-  currentIndex = index;
-  renderLightbox();
-  lightbox.hidden = false;
-  document.body.style.overflow = "hidden";
-  document.getElementById("lightbox-close").focus();
+if (meta.preview) {
+  document.getElementById("preview-banner").hidden = false;
 }
 
-function closeLightbox() {
-  lightbox.hidden = true;
-  document.body.style.overflow = "";
+/* ---------- hero stats ---------- */
+
+document.getElementById("hero-stats").innerHTML = `
+  <div class="hero-stat"><strong>${pairs.length.toLocaleString("en-US")}</strong><span>条评测提示词 · 同 seed 成对生成</span></div>
+  <div class="hero-stat">
+    <strong>奖励均分</strong><span class="num-arrow">${fmt2(summary.baseMean)} →</span>
+    <strong class="num-up">${fmt2(summary.afterMean)}</strong>
+  </div>
+  <div class="hero-stat"><strong class="num-up">${(summary.winRate * 100).toFixed(1)}%</strong><span>提示词在强化学习后得分更高</span></div>
+`;
+
+/* ---------- stat cards ---------- */
+
+document.getElementById("stat-cards").innerHTML = `
+  <div class="stat-card">
+    <p class="stat-label">强化学习前 · 平均分</p>
+    <p class="stat-value">${fmt2(summary.baseMean)}</p>
+    <p class="stat-sub">std ${fmt2(summary.baseStd)} · n = ${pairs.length.toLocaleString("en-US")}</p>
+  </div>
+  <div class="stat-card stat-card-accent">
+    <p class="stat-label">强化学习后 · 平均分</p>
+    <p class="stat-value" style="color: var(--accent)">${fmt2(summary.afterMean)}</p>
+    <p class="stat-sub">std ${fmt2(summary.afterStd)} · epoch 20</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-label">平均提升</p>
+    <p class="stat-value up">${deltaText(summary.meanDelta)}</p>
+    <p class="stat-sub">逐条得分差的均值</p>
+  </div>
+  <div class="stat-card">
+    <p class="stat-label">强化学习后得分更高</p>
+    <p class="stat-value up">${(summary.winRate * 100).toFixed(1)}%</p>
+    <p class="stat-sub">其余 ${((1 - summary.winRate) * 100).toFixed(1)}% 持平或下降</p>
+  </div>
+`;
+
+/* ---------- gallery viewer ---------- */
+
+const sortedPairs = [...pairs].sort((a, b) => b.after - a.after);
+let viewerPos = 0;
+
+const viewerIndex = document.getElementById("viewer-index");
+const viewerTotal = document.getElementById("viewer-total");
+const viewerBase = document.getElementById("viewer-base");
+const viewerAfter = document.getElementById("viewer-after");
+const viewerBaseScore = document.getElementById("viewer-base-score");
+const viewerAfterScore = document.getElementById("viewer-after-score");
+const viewerPrompt = document.getElementById("viewer-prompt");
+
+function preloadAround(position) {
+  for (const offset of [-2, -1, 1, 2]) {
+    const neighbor = sortedPairs[(position + offset + sortedPairs.length) % sortedPairs.length];
+    for (const stage of ["base", "after"]) new Image().src = IMG(neighbor.id, stage);
+  }
 }
 
-function renderLightbox() {
-  const example = examples[currentIndex];
-  const total = String(examples.length).padStart(2, "0");
-  lightboxIndex.textContent = `${String(currentIndex + 1).padStart(2, "0")} / ${total}`;
-  lightboxPrompt.textContent = example.prompt;
-  lightboxBefore.src = example.before;
-  lightboxBefore.alt = `RL 前生成结果：${example.prompt}`;
-  lightboxAfter.src = example.after;
-  lightboxAfter.alt = `RL 后生成结果：${example.prompt}`;
+function renderViewer() {
+  const pair = sortedPairs[viewerPos];
+
+  viewerIndex.textContent = String(viewerPos + 1).padStart(4, "0");
+  viewerTotal.textContent = ` / ${pairs.length.toLocaleString("en-US")}`;
+  viewerBase.src = IMG(pair.id, "base");
+  viewerBase.alt = `强化学习前：${pair.prompt}`;
+  viewerBaseScore.textContent = fmt2(pair.base);
+  viewerAfter.src = IMG(pair.id, "after");
+  viewerAfter.alt = `强化学习后：${pair.prompt}`;
+  viewerAfterScore.textContent = fmt2(pair.after);
+  viewerPrompt.textContent = pair.prompt;
+
+  preloadAround(viewerPos);
 }
 
-function stepLightbox(direction) {
-  currentIndex = (currentIndex + direction + examples.length) % examples.length;
-  renderLightbox();
+function stepViewer(step) {
+  viewerPos = (viewerPos + step + sortedPairs.length) % sortedPairs.length;
+  renderViewer();
 }
 
-document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
-document.getElementById("lightbox-prev").addEventListener("click", () => stepLightbox(-1));
-document.getElementById("lightbox-next").addEventListener("click", () => stepLightbox(1));
-
-lightbox.addEventListener("click", (event) => {
-  if (event.target === lightbox) closeLightbox();
-});
+document.getElementById("viewer-prev").addEventListener("click", () => stepViewer(-1));
+document.getElementById("viewer-next").addEventListener("click", () => stepViewer(1));
 
 document.addEventListener("keydown", (event) => {
-  if (lightbox.hidden) return;
-  if (event.key === "Escape") closeLightbox();
-  if (event.key === "ArrowLeft") stepLightbox(-1);
-  if (event.key === "ArrowRight") stepLightbox(1);
+  if (event.key === "ArrowLeft") stepViewer(-1);
+  if (event.key === "ArrowRight") stepViewer(1);
 });
+
+renderViewer();

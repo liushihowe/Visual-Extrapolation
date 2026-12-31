@@ -3,54 +3,55 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Visual Extrapolation（视觉外延）—— RL 之后，文生图模型如何更好地补全文本未规定的视觉内容。">
+  <meta name="description" content="Visual Extrapolation（视觉外延）—— 以奖励模型引导的 DPPO 微调 FLUX.3：强化学习之后，文生图模型在提示词之外补全的光影、材质与细节变得更合理、更耐看。1,024 条提示词全量对比。">
   <title>Visual Extrapolation · 视觉外延</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d8b26e'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='26' font-weight='700' font-style='italic' text-anchor='middle' fill='%230b0c10'%3EVE%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='24' font-weight='700' font-style='italic' text-anchor='middle' fill='white'%3EVE%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#top">Visual Extrapolation</a>
-      <nav class="site-nav" aria-label="页面导航">
-        <a href="#concept">概念</a>
-        <a href="#gallery">效果展示</a>
-        <a href="https://github.com/liushihowe/Visual-Extrapolation" target="_blank" rel="noopener">GitHub ↗</a>
-      </nav>
-    </div>
-  </header>
+  <div id="preview-banner" class="preview-banner" hidden>
+    奖励模型正在后台打分，当前分数为占位示例，完成后自动替换。
+  </div>
 
   <main id="top">
+
     <section class="hero">
-      <div class="container hero-inner">
-        <p class="eyebrow">Text-to-Image · After Reinforcement Learning</p>
-        <h1 class="serif">Visual <em>Extrapolation</em></h1>
-        <p class="hero-subtitle">视觉外延</p>
-        <p class="hero-lead">
-          文本提示只规定了画面的一部分。剩下的光影、材质、背景与细节，由模型在文本之外自行补全——我们称之为<strong>视觉外延</strong>。
-          经过 RL 之后，这些没有被写进提示词的部分变得更合理、更丰富，也更有美感。
+      <div class="hero-background" aria-hidden="true"></div>
+      <div class="hero-overlay" aria-hidden="true"></div>
+      <div class="container">
+        <p class="eyebrow">Text-to-Image Reinforcement Learning</p>
+        <h1 class="title serif">Visual <em>Extrapolation</em></h1>
+        <p class="title-cn">视觉外延</p>
+        <nav class="hero-pills" aria-label="页面导航">
+          <a class="pill-btn" href="#concept">概念</a>
+          <a class="pill-btn" href="#results">打分结果</a>
+          <a class="pill-btn" href="#gallery">画廊</a>
+          <a class="pill-btn" href="https://github.com/liushihowe/Visual-Extrapolation" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+        <p class="lead">
+          一条提示词只规定了画面的骨架——实体、属性与关系；光影、材质、背景与细节由模型自行补全。
+          我们以一个<strong>文本-图像奖励模型</strong>为奖励、用 <strong>DPPO</strong> 微调 FLUX.3。
+          强化学习之后，这些没有被写进提示词的部分变得<strong>细节更多、信息更丰富</strong>：
+          纹理、材质与背景元素更完整，画面经得起放大细看——
+          在全部 <strong>1,024</strong> 条评测提示词上逐一验证。
         </p>
-        <div class="hero-actions">
-          <a class="button button-primary" href="#gallery">查看生成效果</a>
-          <a class="button" href="#concept">什么是视觉外延</a>
-        </div>
+
+        <div class="hero-stats" id="hero-stats"></div>
       </div>
     </section>
 
-    <section id="concept" class="section concept">
+    <section id="concept" class="section">
       <div class="container">
         <p class="eyebrow">Concept</p>
         <h2>提示词之外，画面如何成立</h2>
         <p class="section-lead">
-          一条提示词往往只包含少量实体、属性与关系，而一张完整的图像还需要大量未被指定的内容。
-          这些内容由模型自行外延，也恰恰决定了画面是否自然、耐看。
+          一张完整的图像需要的远多于提示词给出的内容；模型在文本之外补全的部分，决定了画面是否自然、耐看。
         </p>
-
         <div class="concept-grid">
-          <article class="concept-card concept-prompt">
+          <article class="concept-card">
             <header>
               <span class="concept-tag">提示词 · 被约束的部分</span>
-              <h3>文本给出的骨架</h3>
+              <h3 class="serif">文本给出的骨架</h3>
             </header>
             <ul class="chips">
               <li>一只猫</li>
@@ -59,78 +60,82 @@
             </ul>
             <p class="concept-note">实体、属性、关系——文本明确要求实现的内容。</p>
           </article>
-
-          <article class="concept-card concept-extrapolation">
+          <article class="concept-card concept-card-accent">
             <header>
               <span class="concept-tag">视觉外延 · 模型补全的部分</span>
-              <h3>文本未规定的血肉</h3>
+              <h3 class="serif">文本未规定的血肉</h3>
             </header>
             <ul class="chips">
-              <li>光影</li>
-              <li>材质</li>
-              <li>背景</li>
-              <li>结构</li>
-              <li>构图</li>
-              <li>氛围</li>
-              <li>细节</li>
+              <li>光影</li><li>材质</li><li>背景</li><li>结构</li><li>构图</li><li>氛围</li><li>细节</li>
             </ul>
             <p class="concept-note">模型在文本之外补全的一切——它是否合理、丰富、有美感，决定了画面的上限。</p>
           </article>
         </div>
-
         <p class="concept-takeaway">
           同一个提示词，可以外延出平庸的画面，也可以外延出完整的作品。
-          <strong>RL 带来的变化，就发生在这些“没有被要求”的地方。</strong>
+          <strong>强化学习带来的变化，就发生在这些“没有被要求”的地方。</strong>
         </p>
       </div>
     </section>
 
-    <section id="gallery" class="section gallery">
+    <section id="results" class="section section-alt">
+      <div class="container">
+        <p class="eyebrow">Reward Model</p>
+        <h2>奖励模型对训练前后的打分</h2>
+        <p class="section-lead">
+          用与训练同款的奖励模型对两个模型状态的全部生成图逐一打分，共 2,048 张。
+        </p>
+        <div class="stat-cards" id="stat-cards"></div>
+      </div>
+    </section>
+
+    <section id="gallery" class="section">
       <div class="container">
         <p class="eyebrow">Gallery</p>
-        <h2>RL 前后的生成效果</h2>
+        <h2>全部 1,024 条提示词的生成对比</h2>
         <p class="section-lead">
-          同一提示词下的对比：左为 RL 前，右为 RL 后。悬停图片可放大查看细节，点击查看大图。
+          训练算法为 <strong>DPPO</strong>（直接偏好优化），基座模型为 <strong>FLUX.3 klein-base</strong>（LoRA 微调）。
+          每条提示词并排展示强化学习前（base）与强化学习后（epoch 20）的同 seed 生成结果。
+          对比可以看到：训练后的画面<strong>细节更多、信息更丰富</strong>——纹理、材质与背景元素都更完整。
+          下方按<strong>强化学习后得分从高到低</strong>排列，用左右按钮或键盘 ← → 遍历全部 1,024 对。
         </p>
-        <div id="gallery-grid" class="gallery-grid"></div>
+
+        <div class="viewer" id="viewer">
+          <p class="viewer-counter">
+            <span id="viewer-index" class="viewer-index">0001</span>
+            <span id="viewer-total" class="viewer-total"></span>
+          </p>
+          <div class="viewer-stage">
+            <button id="viewer-prev" class="viewer-nav" type="button" aria-label="上一条">←</button>
+            <div class="viewer-pair" id="viewer-pair">
+              <figure class="viewer-shot">
+                <img id="viewer-base" alt="">
+                <figcaption><span class="stage-chip stage-base">强化学习前</span><span id="viewer-base-score" class="stage-score"></span></figcaption>
+              </figure>
+              <figure class="viewer-shot">
+                <img id="viewer-after" alt="">
+                <figcaption><span class="stage-chip stage-after">强化学习后</span><span id="viewer-after-score" class="stage-score"></span></figcaption>
+              </figure>
+            </div>
+            <button id="viewer-next" class="viewer-nav" type="button" aria-label="下一条">→</button>
+          </div>
+          <p id="viewer-prompt" class="viewer-prompt"></p>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-title">Visual Extrapolation · 视觉外延</p>
-      <p class="footer-note">本页仅展示生成的最终效果；方法细节将在论文公开后补充。</p>
+      <div class="footer-left">
+        <p class="footer-title serif">Visual <em>Extrapolation</em></p>
+        <p class="footer-note">方法、训练细节与引用将在论文公开后补充。</p>
+      </div>
       <a class="footer-link" href="https://github.com/liushihowe/Visual-Extrapolation" target="_blank" rel="noopener">GitHub ↗</a>
     </div>
   </footer>
 
-  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="大图预览">
-    <div class="lightbox-panel">
-      <header class="lightbox-header">
-        <p class="lightbox-prompt">
-          <span id="lightbox-index" class="lightbox-index"></span><span id="lightbox-prompt-text"></span>
-        </p>
-        <button id="lightbox-close" class="icon-button" type="button" aria-label="关闭">✕</button>
-      </header>
-      <div class="lightbox-pair">
-        <figure class="lightbox-shot">
-          <img id="lightbox-before" alt="">
-          <figcaption>RL 前</figcaption>
-        </figure>
-        <figure class="lightbox-shot lightbox-shot-after">
-          <img id="lightbox-after" alt="">
-          <figcaption>RL 后</figcaption>
-        </figure>
-      </div>
-      <footer class="lightbox-footer">
-        <button id="lightbox-prev" class="icon-button" type="button" aria-label="上一个">←</button>
-        <span class="lightbox-hint">← → 切换示例 · Esc 关闭</span>
-        <button id="lightbox-next" class="icon-button" type="button" aria-label="下一个">→</button>
-      </footer>
-    </div>
-  </div>
-
+  <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
